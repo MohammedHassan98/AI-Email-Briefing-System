@@ -1,0 +1,31 @@
+{
+  "name": "ai-email-briefing-system",
+  "version": "1.0.0",
+  "description": "Automated advisor email briefings for at-risk students.",
+  "main": "dist/server.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "nodemon --watch src --ext ts --exec ts-node src/server.ts",
+    "start": "node dist/server.js",
+    "test": "npm run build"
+  },
+  "keywords": [],
+  "author": "MohammedHassan98 <mohammedhassanedofficial@gmail.com>",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^25.5.2",
+    "nodemon": "^3.1.14",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.86.1",
+    "@supabase/supabase-js": "^2.102.1",
+    "dotenv": "^17.4.1",
+    "express": "^5.2.1",
+    "node-cron": "^4.2.1",
+    "resend": "^6.10.0"
+  }
+}
