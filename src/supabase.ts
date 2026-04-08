@@ -133,6 +133,19 @@ export async function getAdvisorByEmail(email: string): Promise<Advisor | null> 
   return data ? mapAdvisor(data as DatabaseRow) : null;
 }
 
+export async function getAdvisorById(advisorId: number): Promise<Advisor | null> {
+  const { data, error } = await getSupabaseClient()
+    .from(TABLES.advisors)
+    .select('id, name, email, is_active, timezone')
+    .eq('id', advisorId)
+    .limit(1)
+    .maybeSingle();
+
+  assertNoError(error, `Failed to fetch advisor ${advisorId}`);
+
+  return data ? mapAdvisor(data as DatabaseRow) : null;
+}
+
 export async function logAdvisorAction(
   advisorId: number,
   action: string,
