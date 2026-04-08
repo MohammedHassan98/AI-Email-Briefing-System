@@ -35,7 +35,15 @@ function buildSubject(): string {
 
 async function recordFailure(advisorId: number, error: unknown) {
   const message = error instanceof Error ? error.message : 'Unknown briefing error';
-  await logBriefingRun(advisorId, 'failure', { error: message });
+
+  try {
+    await logBriefingRun(advisorId, 'failure', { error: message });
+  } catch (loggingError) {
+    const loggingMessage =
+      loggingError instanceof Error ? loggingError.message : 'Unknown log failure';
+    console.error(`Failed to record briefing failure for advisor ${advisorId}: ${loggingMessage}`);
+  }
+
   return message;
 }
 
