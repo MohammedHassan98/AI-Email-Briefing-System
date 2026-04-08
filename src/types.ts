@@ -17,3 +17,11 @@ export interface Advisor {
   isActive: boolean;
   timezone: string | null;
 }
+
+export interface Briefing {
+  id: number;
+  studentName: string;
+  riskLevel: string;
+  summary: string;
+  recommendedAction: string;
+}
