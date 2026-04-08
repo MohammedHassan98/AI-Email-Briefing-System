@@ -25,3 +25,11 @@ export interface Briefing {
   summary: string;
   recommendedAction: string;
 }
+
+export type AdvisorCommand = 'CALL' | 'REF' | 'DONE' | '1' | '2' | '3' | 'OTHER';
+
+export interface InterpretedReply {
+  command: AdvisorCommand;
+  studentId?: number;
+  note?: string;
+}

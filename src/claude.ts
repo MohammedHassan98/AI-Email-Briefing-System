@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 
-import type { Briefing, Student } from './types';
+import type { Briefing, InterpretedReply, Student } from './types';
 
 const DEFAULT_MODEL = 'claude-opus-4-6';
 
@@ -62,6 +62,17 @@ function extractJsonPayload(rawText: string): string {
   return rawText.slice(start, end + 1);
 }
 
+function extractJsonObject(rawText: string): string {
+  const start = rawText.indexOf('{');
+  const end = rawText.lastIndexOf('}');
+
+  if (start === -1 || end === -1 || end < start) {
+    throw new Error(`Claude response did not contain a JSON object: ${rawText}`);
+  }
+
+  return rawText.slice(start, end + 1);
+}
+
 function normalizeBriefings(payload: unknown): Briefing[] {
   if (!Array.isArray(payload)) {
     throw new Error('Claude response was not an array.');
@@ -115,4 +126,49 @@ export async function generateBriefing(students: Student[]): Promise<Briefing[]>
   const parsed = JSON.parse(extractJsonPayload(rawText)) as unknown;
 
   return normalizeBriefings(parsed);
+}
+
+export async function interpretReply(text: string, subject = ''): Promise<InterpretedReply> {
+  const response = await getClaudeClient().messages.create({
+    model: process.env.CLAUDE_MODEL ?? DEFAULT_MODEL,
+    max_tokens: 300,
+    messages: [
+      {
+        role: 'user',
+        content: [
+          'You classify short advisor email replies.',
+          'Return raw JSON only.',
+          'Use this exact shape:',
+          '{"command":"CALL|REF|DONE|1|2|3|OTHER","studentId":123,"note":"short explanation"}',
+          'If no student ID is present, use null for studentId.',
+          `Subject: ${subject}`,
+          `Reply text: ${text}`,
+        ].join('\n'),
+      },
+    ],
+  });
+
+  const rawText = extractText(response.content);
+  const parsed = JSON.parse(extractJsonObject(rawText)) as unknown;
+
+  if (!isJsonRecord(parsed)) {
+    throw new Error('Claude reply classification response was not an object.');
+  }
+
+  const command = asString(parsed.command).toUpperCase();
+
+  if (!['CALL', 'REF', 'DONE', '1', '2', '3', 'OTHER'].includes(command)) {
+    throw new Error(`Claude returned an unsupported command: ${command}`);
+  }
+
+  const studentId =
+    parsed.studentId === null || parsed.studentId === undefined
+      ? undefined
+      : asNumber(parsed.studentId);
+
+  return {
+    command: command as InterpretedReply['command'],
+    studentId,
+    note: asString(parsed.note),
+  };
 }

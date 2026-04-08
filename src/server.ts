@@ -4,6 +4,7 @@ import express from 'express';
 
 import { sendBriefingEmail } from './email';
 import type { Briefing } from './types';
+import { webhookRouter } from './webhook';
 
 const DEFAULT_PORT = 3000;
 const SAMPLE_BRIEFINGS: Briefing[] = [
@@ -30,6 +31,7 @@ export function createApp() {
 
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
+  app.use('/webhook', webhookRouter);
 
   app.get('/health', (_request, response) => {
     response.status(200).json({ status: 'ok' });
