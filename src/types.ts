@@ -1,0 +1,19 @@
+export interface Student {
+  id: number;
+  advisorId: number;
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  riskLevel: string;
+  riskReason: string | null;
+  lastActivityAt: string | null;
+  notes: string | null;
+}
+
+export interface Advisor {
+  id: number;
+  name: string;
+  email: string;
+  isActive: boolean;
+  timezone: string | null;
+}
