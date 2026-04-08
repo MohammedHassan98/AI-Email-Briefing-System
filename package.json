@@ -2,11 +2,12 @@
   "name": "ai-email-briefing-system",
   "version": "1.0.0",
   "description": "Automated advisor email briefings for at-risk students.",
-  "main": "dist/server.js",
+  "main": "dist/index.js",
   "scripts": {
+    "prebuild": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "tsc",
-    "dev": "nodemon --watch src --ext ts --exec ts-node src/server.ts",
-    "start": "node dist/server.js",
+    "dev": "nodemon --watch src --ext ts --exec ts-node src/index.ts",
+    "start": "node dist/index.js",
     "test": "npm run build"
   },
   "keywords": [],

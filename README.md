@@ -28,6 +28,33 @@ npm run dev
 npm run build
 ```
 
+## Project Structure
+
+```text
+src/
+├─ app.ts
+├─ index.ts
+├─ config/
+├─ lib/clients/
+├─ modules/
+│  ├─ advisors/
+│  ├─ ai/
+│  ├─ briefings/
+│  ├─ health/
+│  ├─ notifications/
+│  ├─ students/
+│  └─ webhooks/
+└─ shared/
+   ├─ errors/
+   ├─ types/
+   └─ utils/
+```
+
+- `config/` holds environment-driven settings and defaults.
+- `lib/clients/` owns SDK client creation for external services.
+- `modules/` keeps feature logic grouped by behavior instead of by file type.
+- `shared/` contains small reusable primitives used across features.
+
 ## Environment Variables
 
 Required:

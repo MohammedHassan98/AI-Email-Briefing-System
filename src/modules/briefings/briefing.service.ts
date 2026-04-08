@@ -1,39 +1,21 @@
-import cron, { ScheduledTask } from 'node-cron';
+import { env } from '../../config/env';
+import { getAdvisorById, getAllActiveAdvisors } from '../advisors/advisor.repository';
+import { generateBriefings } from '../ai/claude.service';
+import { getAtRiskStudentsByAdvisorId } from '../students/student.repository';
+import { logBriefingRun } from './briefing-run.repository';
+import { sendBriefingEmail } from './briefing-delivery.service';
+import type { BriefingRunResult } from './briefing.types';
 
-import { generateBriefing } from './claude';
-import { sendBriefingEmail } from './email';
-import {
-  getAdvisorById,
-  getAllAdvisors,
-  getAtRiskStudents,
-  logBriefingRun,
-} from './supabase';
-
-const DAILY_BRIEFING_SCHEDULE = '45 7 * * *';
-const CENTRAL_TIMEZONE = 'America/Chicago';
-
-export interface BriefingRunResult {
-  advisorId: number;
-  advisorEmail: string;
-  status: 'sent' | 'skipped' | 'failed';
-  studentCount: number;
-  briefingCount: number;
-  messageId?: string;
-  error?: string;
-}
-
-let scheduledTask: ScheduledTask | null = null;
-
-function buildSubject(): string {
+function buildBriefingSubject(): string {
   const date = new Intl.DateTimeFormat('en-US', {
     dateStyle: 'medium',
-    timeZone: CENTRAL_TIMEZONE,
+    timeZone: env.schedule.timezone,
   }).format(new Date());
 
   return `Daily at-risk student briefing - ${date}`;
 }
 
-async function recordFailure(advisorId: number, error: unknown) {
+async function recordBriefingFailure(advisorId: number, error: unknown): Promise<string> {
   const message = error instanceof Error ? error.message : 'Unknown briefing error';
 
   try {
@@ -55,7 +37,7 @@ export async function runBriefingForAdvisorId(advisorId: number): Promise<Briefi
   }
 
   try {
-    const students = await getAtRiskStudents(advisor.id);
+    const students = await getAtRiskStudentsByAdvisorId(advisor.id);
 
     if (students.length === 0) {
       await logBriefingRun(advisor.id, 'success', {
@@ -73,8 +55,8 @@ export async function runBriefingForAdvisorId(advisorId: number): Promise<Briefi
       };
     }
 
-    const briefings = await generateBriefing(students);
-    const messageId = await sendBriefingEmail(advisor.email, briefings, buildSubject());
+    const briefings = await generateBriefings(students);
+    const messageId = await sendBriefingEmail(advisor.email, briefings, buildBriefingSubject());
 
     await logBriefingRun(advisor.id, 'success', {
       studentCount: students.length,
@@ -97,13 +79,13 @@ export async function runBriefingForAdvisorId(advisorId: number): Promise<Briefi
       status: 'failed',
       studentCount: 0,
       briefingCount: 0,
-      error: await recordFailure(advisor.id, error),
+      error: await recordBriefingFailure(advisor.id, error),
     };
   }
 }
 
 export async function runDailyBriefings(): Promise<BriefingRunResult[]> {
-  const advisors = await getAllAdvisors();
+  const advisors = await getAllActiveAdvisors();
   const results: BriefingRunResult[] = [];
 
   for (const advisor of advisors) {
@@ -111,23 +93,4 @@ export async function runDailyBriefings(): Promise<BriefingRunResult[]> {
   }
 
   return results;
-}
-
-export function startBriefingCron(): ScheduledTask {
-  if (!scheduledTask) {
-    scheduledTask = cron.schedule(
-      DAILY_BRIEFING_SCHEDULE,
-      () => {
-        void runDailyBriefings().catch((error: unknown) => {
-          const message = error instanceof Error ? error.message : 'Unknown cron failure';
-          console.error(`Daily briefing job failed: ${message}`);
-        });
-      },
-      {
-        timezone: CENTRAL_TIMEZONE,
-      },
-    );
-  }
-
-  return scheduledTask;
 }
