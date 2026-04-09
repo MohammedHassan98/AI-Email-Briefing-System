@@ -1,10 +1,10 @@
 import { Router } from 'express';
+import { HttpError } from '../shared/errors/http-error';
+import { asyncHandler } from '../shared/utils/async-handler';
+import { buildConfirmationEmail, classifyReply, normalizeInboundReply } from '../modules/webhooks/reply-classifier.service';
+import { getAdvisorByEmail, logAdvisorAction } from '../modules/advisors/advisor.repository';
+import { sendEmail } from '../modules/notifications/email.service';
 
-import { getAdvisorByEmail, logAdvisorAction } from '../advisors/advisor.repository';
-import { sendEmail } from '../notifications/email.service';
-import { HttpError } from '../../shared/errors/http-error';
-import { asyncHandler } from '../../shared/utils/async-handler';
-import { buildConfirmationEmail, classifyReply, normalizeInboundReply } from './reply-classifier.service';
 
 export const resendWebhookRouter = Router();
 

@@ -1,9 +1,9 @@
 import express from 'express';
 import type { ErrorRequestHandler } from 'express';
 
-import { briefingRouter } from './modules/briefings/briefing.routes';
-import { healthRouter } from './modules/health/health.routes';
-import { resendWebhookRouter } from './modules/webhooks/resend-webhook.routes';
+import { briefingRouter } from './routes/briefing.routes';
+import { healthRouter } from './routes/health.routes';
+import { resendWebhookRouter } from './routes/resend-webhook.routes';
 import { isHttpError, getErrorMessage } from './shared/utils/error';
 
 const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => {
