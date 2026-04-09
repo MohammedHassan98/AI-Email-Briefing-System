@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
 import { HttpError } from '../shared/errors/http-error';
-import { asyncHandler } from '../shared/utils/async-handler';
+import { asyncHandler } from '../shared/utils/asyncHandler';
 import { runBriefingForAdvisorId, runDailyBriefings } from '../modules/briefings/briefing.service';
 
 function parseAdvisorId(value: unknown): number | undefined {

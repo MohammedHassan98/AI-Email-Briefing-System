@@ -7,7 +7,11 @@ type AsyncRequestHandler = (
 ) => Promise<void>;
 
 export function asyncHandler(handler: AsyncRequestHandler): RequestHandler {
-  return (request, response, next) => {
-    void handler(request, response, next).catch(next);
+  return async (request, response, next) => {
+    try {
+      await handler(request, response, next);
+    } catch (error: unknown) {
+      next(error);
+    }
   };
 }
