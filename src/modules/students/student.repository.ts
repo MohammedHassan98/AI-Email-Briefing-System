@@ -7,6 +7,7 @@ import {
   toNumberValue,
   toStringValue,
 } from '../../shared/utils/coercion';
+import { logger } from '../../shared/utils/logger';
 import { throwIfError } from '../../shared/utils/error';
 
 const STUDENT_SELECT =
@@ -27,6 +28,8 @@ function mapStudent(row: JsonRecord): Student {
 }
 
 export async function getAtRiskStudentsByAdvisorId(advisorId: number): Promise<Student[]> {
+  logger.debug(`Fetching at-risk students for advisor ${advisorId}`);
+
   const { data, error } = await getSupabaseClient()
     .from(env.tables.students)
     .select(STUDENT_SELECT)
@@ -34,6 +37,10 @@ export async function getAtRiskStudentsByAdvisorId(advisorId: number): Promise<S
     .eq('is_at_risk', true)
     .order('risk_level', { ascending: false })
     .order('last_name', { ascending: true });
+
+  if (data) {
+    logger.debug(`Fetched ${data.length} at-risk students for advisor ${advisorId}`);
+  }
 
   throwIfError(error, `Failed to fetch at-risk students for advisor ${advisorId}`);
 

@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
-
 import type { Request } from 'express';
+import { logger } from './logger';
 
 export function getClientIp(request: Request): string {
   return request.ip || request.socket.remoteAddress || 'unknown';
@@ -11,17 +11,12 @@ export function logSecurityEvent(
   request: Request,
   details: Record<string, unknown> = {},
 ): void {
-  console.warn(
-    JSON.stringify({
-      category: 'security',
-      event,
-      method: request.method,
-      path: request.originalUrl,
-      ip: getClientIp(request),
-      timestamp: new Date().toISOString(),
-      ...details,
-    }),
-  );
+  logger.warn(`Security Event: ${event}`, {
+    method: request.method,
+    path: request.originalUrl,
+    ip: getClientIp(request),
+    ...details,
+  });
 }
 
 export function timingSafeStringEqual(left: string, right: string): boolean {

@@ -7,6 +7,7 @@ import {
   logSecurityEvent,
   timingSafeStringEqual,
 } from '../../shared/utils/security';
+import { logger } from '../../shared/utils/logger';
 
 interface RateLimitOptions {
   key: string;
@@ -56,6 +57,7 @@ export const applySecurityHeaders: RequestHandler = (request, response, next) =>
     response.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
 
+  logger.debug(`Security headers applied for ${request.method} ${request.originalUrl}`);
   next();
 };
 
@@ -82,11 +84,13 @@ export const requireBriefingAdminToken: RequestHandler = (request, _response, ne
   }
 
   if (!timingSafeStringEqual(providedToken, configuredToken)) {
+    logger.warn(`Invalid admin token attempt from ${getClientIp(request)}`);
     logSecurityEvent('briefing_admin_token_invalid', request);
     next(new HttpError(403, 'Invalid admin token.'));
     return;
   }
 
+  logger.debug('Admin token verified successfully');
   next();
 };
 
@@ -108,6 +112,7 @@ export function createRateLimitMiddleware(options: RateLimitOptions): RequestHan
     response.setHeader('Retry-After', Math.max(1, Math.ceil((existing.resetAt - now) / 1000)));
 
     if (existing.count > options.max) {
+      logger.warn(`Rate limit exceeded for ${key} on bucket ${options.key}`);
       logSecurityEvent('rate_limit_exceeded', request, {
         bucket: options.key,
         windowMs: options.windowMs,

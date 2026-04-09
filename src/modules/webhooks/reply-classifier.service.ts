@@ -11,6 +11,7 @@ import {
 } from '../../shared/utils/coercion';
 import { escapeHtml } from '../../shared/utils/html';
 import { interpretAdvisorReply } from '../ai/claude.service';
+import { logger } from '../../shared/utils/logger';
 
 const MAX_SUBJECT_LENGTH = 255;
 const MAX_REPLY_TEXT_LENGTH = 5_000;
@@ -92,10 +93,16 @@ export function normalizeInboundReply(body: unknown): InboundReply {
 }
 
 export async function classifyReply(reply: InboundReply): Promise<InterpretedReply> {
-  return (
-    parseDirectReplyCommand(reply.text, reply.subject) ??
-    interpretAdvisorReply(reply.text, reply.subject)
-  );
+  logger.debug(`Classifying inbound reply from ${reply.fromEmail}`, { subject: reply.subject });
+
+  const directCommand = parseDirectReplyCommand(reply.text, reply.subject);
+  if (directCommand) {
+    logger.debug(`Direct command parsed: ${directCommand.command}`);
+    return directCommand;
+  }
+
+  logger.debug('No direct command found. Falling back to AI classification.');
+  return interpretAdvisorReply(reply.text, reply.subject);
 }
 
 export function buildConfirmationEmail(reply: InterpretedReply): {

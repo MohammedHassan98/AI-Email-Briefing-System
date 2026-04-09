@@ -8,6 +8,7 @@ import {
   toNumberValue,
   toStringValue,
 } from '../../shared/utils/coercion';
+import { logger } from '../../shared/utils/logger';
 import { throwIfError } from '../../shared/utils/error';
 
 const ADVISOR_SELECT = 'id, name, email, is_active, timezone';
@@ -30,12 +31,20 @@ async function findAdvisor(
     .select(ADVISOR_SELECT)
     .limit(1);
 
+  logger.debug(`Fetching advisor ${criteria.by === 'id' ? criteria.value : criteria.value.trim()}`);
+
   query =
     criteria.by === 'id'
       ? query.eq('id', criteria.value)
       : query.ilike('email', criteria.value.trim());
 
   const { data, error } = await query.maybeSingle();
+
+  if (data) {
+    logger.debug(`Advisor found: ${data.name} (ID: ${data.id})`);
+  } else if (!error) {
+    logger.debug(`Advisor not found with ${criteria.by}: ${criteria.value}`);
+  }
 
   throwIfError(
     error,
@@ -48,11 +57,17 @@ async function findAdvisor(
 }
 
 export async function getAllActiveAdvisors(): Promise<Advisor[]> {
+  logger.debug('Fetching all active advisors');
+
   const { data, error } = await getSupabaseClient()
     .from(env.tables.advisors)
     .select(ADVISOR_SELECT)
     .eq('is_active', true)
     .order('name', { ascending: true });
+
+  if (data) {
+    logger.debug(`Fetched ${data.length} active advisors`);
+  }
 
   throwIfError(error, 'Failed to fetch advisors');
 
@@ -72,6 +87,8 @@ export async function logAdvisorAction(
   action: AdvisorCommand,
   studentId?: number,
 ): Promise<void> {
+  logger.info(`Logging advisor action: ${action} for advisor ${advisorId}${studentId ? ` (student ${studentId})` : ''}`);
+
   const { error } = await getSupabaseClient().from(env.tables.advisorActions).insert({
     advisor_id: advisorId,
     action,

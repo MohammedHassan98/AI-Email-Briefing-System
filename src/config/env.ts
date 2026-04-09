@@ -22,6 +22,8 @@ export function getRequiredEnv(name: string): string {
 
 export const env = {
   port: parsePort(process.env.PORT),
+  nodeEnv: process.env.NODE_ENV ?? 'development',
+  logLevel: (process.env.LOG_LEVEL?.toLowerCase() ?? 'info') as 'debug' | 'info' | 'warn' | 'error',
   claudeModel: process.env.CLAUDE_MODEL ?? DEFAULT_CLAUDE_MODEL,
   schedule: {
     dailyBriefing: DEFAULT_BRIEFING_SCHEDULE,

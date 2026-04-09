@@ -6,6 +6,7 @@ import { healthRouter } from './routes/health.routes';
 import { resendWebhookRouter } from './routes/resend-webhook.routes';
 import { applySecurityHeaders } from './routes/middleware/security.middleware';
 import { isHttpError, getErrorMessage } from './shared/utils/error';
+import { logger } from './shared/utils/logger';
 
 const errorHandler: ErrorRequestHandler = (error: unknown, _request, response, next) => {
   if (response.headersSent) {
@@ -32,10 +33,7 @@ const errorHandler: ErrorRequestHandler = (error: unknown, _request, response, n
         ? 'Malformed JSON payload.'
         : 'Unexpected server error';
 
-  console.error(
-    `[Error] ${statusCode} - ${internalMessage}`,
-    error instanceof Error ? error.stack : error,
-  );
+  logger.error(`[Global Error Handler] ${statusCode} - ${internalMessage}`, error);
 
   const body: Record<string, unknown> = {
     status: statusCode,
@@ -73,6 +71,11 @@ export function createApp() {
       verify: storeRawBody,
     }),
   );
+
+  app.use((request, _response, next) => {
+    logger.debug(`${request.method} ${request.originalUrl}`);
+    next();
+  });
 
   app.use(healthRouter);
   app.use(briefingRouter);

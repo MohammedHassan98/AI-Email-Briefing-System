@@ -15,6 +15,7 @@ import {
   toStringValue,
 } from '../../shared/utils/coercion';
 import { extractJsonArray, extractJsonObject } from '../../shared/utils/json';
+import { logger } from '../../shared/utils/logger';
 
 const MAX_STUDENT_NAME_LENGTH = 120;
 const MAX_RISK_LEVEL_LENGTH = 24;
@@ -119,6 +120,10 @@ function toInterpretedReply(value: unknown): InterpretedReply {
 }
 
 async function createMessage(prompt: string, maxTokens: number) {
+  logger.debug(`Sending request to Claude (${anthropicConfig.model}, tokens: ${maxTokens})`, {
+    promptSummary: prompt.slice(0, 200) + '...',
+  });
+
   return getAnthropicClient().messages.create({
     model: anthropicConfig.model,
     max_tokens: maxTokens,
@@ -138,13 +143,18 @@ export async function generateBriefings(students: Student[]): Promise<Briefing[]
 
   const response = await createMessage(buildBriefingPrompt(students), 1200);
   const rawText = extractTextContent(response.content);
+  
+  logger.debug('Received raw briefing response from Claude', { rawText });
+  
   const parsed = JSON.parse(extractJsonArray(rawText)) as unknown;
 
   if (!Array.isArray(parsed)) {
     throw new Error('Claude response was not an array.');
   }
 
-  return parsed.map((item) => toBriefing(item));
+  const result = parsed.map((item) => toBriefing(item));
+  logger.debug(`Successfully parsed ${result.length} briefings from Claude`);
+  return result;
 }
 
 export async function interpretAdvisorReply(
@@ -153,7 +163,13 @@ export async function interpretAdvisorReply(
 ): Promise<InterpretedReply> {
   const response = await createMessage(buildReplyPrompt(text, subject), 300);
   const rawText = extractTextContent(response.content);
+  
+  logger.debug('Received raw classification response from Claude', { rawText });
+  
   const parsed = JSON.parse(extractJsonObject(rawText)) as JsonRecord;
-
-  return toInterpretedReply(parsed);
+  const result = toInterpretedReply(parsed);
+  
+  logger.debug(`Classified reply as: ${result.command}${result.studentId ? ` (Student: ${result.studentId})` : ''}`);
+  
+  return result;
 }

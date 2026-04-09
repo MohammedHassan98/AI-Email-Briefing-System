@@ -7,6 +7,7 @@ import { buildConfirmationEmail, classifyReply } from '../modules/webhooks/reply
 import { HttpError } from '../shared/errors/http-error';
 import type { ResendWebhookRouteLocals } from '../shared/types/http';
 import { asyncHandler } from '../shared/utils/asyncHandler';
+import { logger } from '../shared/utils/logger';
 
 type HandleResendWebhookHandler = RequestHandler<
   Record<string, string>,
@@ -35,6 +36,11 @@ export const handleResendWebhook: HandleResendWebhookHandler =
       subject: confirmationEmail.subject,
       html: confirmationEmail.html,
       text: confirmationEmail.text,
+    });
+
+    logger.info(`Webhook processed: ${parsedReply.command} for advisor ${advisor.email}`, {
+      command: parsedReply.command,
+      studentId: parsedReply.studentId,
     });
 
     response.status(200).json({
