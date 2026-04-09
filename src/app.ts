@@ -6,12 +6,27 @@ import { healthRouter } from './routes/health.routes';
 import { resendWebhookRouter } from './routes/resend-webhook.routes';
 import { isHttpError, getErrorMessage } from './shared/utils/error';
 
-const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => {
-  const statusCode = isHttpError(error) ? error.statusCode : 500;
+const errorHandler: ErrorRequestHandler = (error: unknown, _request, response, next) => {
+  if (response.headersSent) {
+    next(error);
+    return;
+  }
 
-  response.status(statusCode).json({
-    error: getErrorMessage(error, 'Unexpected server error'),
-  });
+  const statusCode = isHttpError(error) ? error.statusCode : 500;
+  const message = getErrorMessage(error, 'Unexpected server error');
+
+  console.error(`[Error] ${statusCode} - ${message}`, error instanceof Error ? error.stack : error);
+
+  const body: Record<string, unknown> = {
+    status: statusCode,
+    message,
+  };
+
+  if (process.env['NODE_ENV'] !== 'production' && error instanceof Error) {
+    body['stack'] = error.stack;
+  }
+
+  response.status(statusCode).json(body);
 };
 
 export function createApp() {
