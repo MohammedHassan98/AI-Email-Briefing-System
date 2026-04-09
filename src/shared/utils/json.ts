@@ -11,7 +11,7 @@ function extractJsonSegment(
     throw new Error(`Response did not contain a valid ${segmentLabel}: ${rawText}`);
   }
 
-  return rawText.slice(start, end + 1);
+  return rawText;
 }
 
 export function extractJsonArray(rawText: string): string {

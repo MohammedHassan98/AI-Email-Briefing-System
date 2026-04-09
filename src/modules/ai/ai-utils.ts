@@ -1,0 +1,82 @@
+import {
+  Briefing,
+  InterpretedReply,
+  Student,
+  isAdvisorCommand,
+} from '../../shared/types/domain';
+import {
+  isJsonRecord,
+  toNumberValue,
+  toOptionalTrimmedString,
+  toStringValue,
+} from '../../shared/utils/coercion';
+
+export function buildBriefingPrompt(students: Student[]): string {
+  const promptStudents = students.map((student) => ({
+    id: student.id,
+    firstName: student.firstName,
+    lastName: student.lastName,
+    riskLevel: student.riskLevel,
+    riskReason: student.riskReason,
+    lastActivityAt: student.lastActivityAt,
+    notes: student.notes,
+  }));
+
+  return [
+    'You are creating advisor-ready daily briefings for at-risk students.',
+    'Return raw JSON only.',
+    'Return an array of objects with this exact shape:',
+    '[{"id":123,"studentName":"Jane Doe","riskLevel":"high","summary":"...","recommendedAction":"..."}]',
+    'Each summary should be 1-2 sentences, concrete, and suitable for email.',
+    'Each recommendedAction should be a short, direct next step for the advisor.',
+    'Students:',
+    JSON.stringify(promptStudents, null, 2),
+  ].join('\n');
+}
+
+export function buildReplyPrompt(text: string, subject: string): string {
+  return [
+    'You classify short advisor email replies.',
+    'Return raw JSON only.',
+    'Use this exact shape:',
+    '{"command":"CALL|REF|DONE|1|2|3|OTHER","studentId":123,"note":"short explanation"}',
+    'If no student ID is present, use null for studentId.',
+    `Subject: ${subject}`,
+    `Reply text: ${text}`,
+  ].join('\n');
+}
+
+export function toBriefing(value: unknown): Briefing {
+  if (!isJsonRecord(value)) {
+    throw new Error('AI response included an invalid briefing object.');
+  }
+
+  return {
+    id: toNumberValue(value.id),
+    studentName: toStringValue(value.studentName ?? value.student_name),
+    riskLevel: toStringValue(value.riskLevel ?? value.risk_level),
+    summary: toStringValue(value.summary),
+    recommendedAction: toStringValue(value.recommendedAction ?? value.recommended_action),
+  };
+}
+
+export function toInterpretedReply(value: unknown): InterpretedReply {
+  if (!isJsonRecord(value)) {
+    throw new Error('AI reply classification response was not an object.');
+  }
+
+  const command = toStringValue(value.command).toUpperCase();
+
+  if (!isAdvisorCommand(command)) {
+    throw new Error(`AI returned an unsupported command: ${command}`);
+  }
+
+  return {
+    command,
+    studentId:
+      value.studentId === null || value.studentId === undefined
+        ? undefined
+        : toNumberValue(value.studentId),
+    note: toOptionalTrimmedString(value.note) || undefined,
+  };
+}

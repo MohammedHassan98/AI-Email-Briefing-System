@@ -10,15 +10,8 @@ import {
   toOptionalTrimmedString,
 } from '../../shared/utils/coercion';
 import { escapeHtml } from '../../shared/utils/html';
-import { interpretAdvisorReply } from '../ai/claude.service';
+import { interpretAdvisorReply } from '../ai/ai.service';
 import { logger } from '../../shared/utils/logger';
-
-const MAX_SUBJECT_LENGTH = 255;
-const MAX_REPLY_TEXT_LENGTH = 5_000;
-
-function truncate(value: string, maxLength: number): string {
-  return value.length <= maxLength ? value : value.slice(0, maxLength);
-}
 
 function parseEmailAddress(value: string): string {
   const match = value.match(/<?([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})>?/i);
@@ -87,8 +80,8 @@ export function normalizeInboundReply(body: unknown): InboundReply {
 
   return {
     fromEmail: parseEmailAddress(from),
-    subject: truncate(subject, MAX_SUBJECT_LENGTH),
-    text: truncate(text, MAX_REPLY_TEXT_LENGTH),
+    subject,
+    text,
   };
 }
 

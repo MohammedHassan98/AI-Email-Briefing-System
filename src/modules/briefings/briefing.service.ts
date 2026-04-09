@@ -1,6 +1,6 @@
 import { env } from '../../config/env';
 import { getAdvisorById, getAllActiveAdvisors } from '../advisors/advisor.repository';
-import { generateBriefings } from '../ai/claude.service';
+import { generateBriefings } from '../ai/ai.service';
 import { getAtRiskStudentsByAdvisorId } from '../students/student.repository';
 import { logBriefingRun } from './briefing-run.repository';
 import { sendBriefingEmail } from './briefing-delivery.service';
