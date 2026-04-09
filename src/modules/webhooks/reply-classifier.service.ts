@@ -3,18 +3,13 @@ import {
   InterpretedReply,
   isDirectAdvisorCommand,
 } from '../../shared/types/domain';
+import type { InboundReply } from '../../shared/types/http';
 import {
   JsonRecord,
   isJsonRecord,
   toOptionalTrimmedString,
 } from '../../shared/utils/coercion';
 import { interpretAdvisorReply } from '../ai/claude.service';
-
-export interface InboundReply {
-  fromEmail: string;
-  subject: string;
-  text: string;
-}
 
 function parseEmailAddress(value: string): string {
   const match = value.match(/<?([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})>?/i);
@@ -89,7 +84,10 @@ export function normalizeInboundReply(body: unknown): InboundReply {
 }
 
 export async function classifyReply(reply: InboundReply): Promise<InterpretedReply> {
-  return parseDirectReplyCommand(reply.text, reply.subject) ?? interpretAdvisorReply(reply.text, reply.subject);
+  return (
+    parseDirectReplyCommand(reply.text, reply.subject) ??
+    interpretAdvisorReply(reply.text, reply.subject)
+  );
 }
 
 export function buildConfirmationEmail(reply: InterpretedReply): {

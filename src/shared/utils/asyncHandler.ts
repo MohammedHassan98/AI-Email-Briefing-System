@@ -1,17 +1,13 @@
-import type { NextFunction, Request, RequestHandler, Response } from 'express';
-
-type AsyncRequestHandler = (
-  request: Request,
-  response: Response,
-  next: NextFunction,
-) => Promise<void>;
-
-export function asyncHandler(handler: AsyncRequestHandler): RequestHandler {
-  return async (request, response, next) => {
+export function asyncHandler<THandler>(handler: THandler): THandler {
+  return (async (request: any, response: any, next: any) => {
     try {
-      await handler(request, response, next);
+      await (handler as (request: any, response: any, next: any) => Promise<void>)(
+        request,
+        response,
+        next,
+      );
     } catch (error: unknown) {
       next(error);
     }
-  };
+  }) as THandler;
 }
