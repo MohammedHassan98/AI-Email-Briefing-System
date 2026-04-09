@@ -5,7 +5,7 @@ import type { TestBriefingRouteLocals } from '../shared/types/http';
 import { asyncHandler } from '../shared/utils/asyncHandler';
 
 type RunTestBriefingHandler = RequestHandler<
-  Record<string, never>,
+  Record<string, string>,
   unknown,
   unknown,
   { advisorId?: string | string[] },

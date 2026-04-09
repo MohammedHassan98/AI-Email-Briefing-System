@@ -4,7 +4,7 @@ import { HttpError } from '../../shared/errors/http-error';
 import type { TestBriefingRouteLocals } from '../../shared/types/http';
 
 export const validateTestBriefingRequest: RequestHandler<
-  Record<string, never>,
+  Record<string, string>,
   unknown,
   unknown,
   { advisorId?: string | string[] },
