@@ -9,7 +9,15 @@ import {
   isJsonRecord,
   toOptionalTrimmedString,
 } from '../../shared/utils/coercion';
+import { escapeHtml } from '../../shared/utils/html';
 import { interpretAdvisorReply } from '../ai/claude.service';
+
+const MAX_SUBJECT_LENGTH = 255;
+const MAX_REPLY_TEXT_LENGTH = 5_000;
+
+function truncate(value: string, maxLength: number): string {
+  return value.length <= maxLength ? value : value.slice(0, maxLength);
+}
 
 function parseEmailAddress(value: string): string {
   const match = value.match(/<?([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})>?/i);
@@ -78,8 +86,8 @@ export function normalizeInboundReply(body: unknown): InboundReply {
 
   return {
     fromEmail: parseEmailAddress(from),
-    subject,
-    text,
+    subject: truncate(subject, MAX_SUBJECT_LENGTH),
+    text: truncate(text, MAX_REPLY_TEXT_LENGTH),
   };
 }
 
@@ -95,8 +103,11 @@ export function buildConfirmationEmail(reply: InterpretedReply): {
   html: string;
   text: string;
 } {
+  const escapedCommand = escapeHtml(reply.command);
   const studentLine = reply.studentId ? `<p><strong>Student ID:</strong> ${reply.studentId}</p>` : '';
-  const noteLine = reply.note ? `<p><strong>Notes:</strong> ${reply.note}</p>` : '';
+  const noteLine = reply.note
+    ? `<p><strong>Notes:</strong> ${escapeHtml(reply.note)}</p>`
+    : '';
   const textStudentLine = reply.studentId ? `\nStudent ID: ${reply.studentId}` : '';
   const textNoteLine = reply.note ? `\nNotes: ${reply.note}` : '';
 
@@ -106,7 +117,7 @@ export function buildConfirmationEmail(reply: InterpretedReply): {
       <div style="font-family:Arial,sans-serif;line-height:1.6;color:#0f172a;">
         <h1 style="font-size:22px;">Action received</h1>
         <p>Your reply has been logged successfully.</p>
-        <p><strong>Command:</strong> ${reply.command}</p>
+        <p><strong>Command:</strong> ${escapedCommand}</p>
         ${studentLine}
         ${noteLine}
       </div>

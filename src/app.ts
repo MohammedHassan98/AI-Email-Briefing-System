@@ -1,9 +1,10 @@
 import express from 'express';
-import type { ErrorRequestHandler } from 'express';
+import type { ErrorRequestHandler, Request } from 'express';
 
 import { briefingRouter } from './routes/briefing.routes';
 import { healthRouter } from './routes/health.routes';
 import { resendWebhookRouter } from './routes/resend-webhook.routes';
+import { applySecurityHeaders } from './routes/middleware/security.middleware';
 import { isHttpError, getErrorMessage } from './shared/utils/error';
 
 const errorHandler: ErrorRequestHandler = (error: unknown, _request, response, next) => {
@@ -12,10 +13,29 @@ const errorHandler: ErrorRequestHandler = (error: unknown, _request, response, n
     return;
   }
 
-  const statusCode = isHttpError(error) ? error.statusCode : 500;
-  const message = getErrorMessage(error, 'Unexpected server error');
+  const isPayloadTooLarge =
+    typeof error === 'object' && error !== null && 'type' in error
+      ? (error as { type?: string }).type === 'entity.too.large'
+      : false;
+  const isMalformedJson =
+    error instanceof SyntaxError &&
+    typeof error === 'object' &&
+    error !== null &&
+    'body' in error;
+  const statusCode = isHttpError(error) ? error.statusCode : isPayloadTooLarge ? 413 : 500;
+  const internalMessage = getErrorMessage(error, 'Unexpected server error');
+  const message = isHttpError(error)
+    ? error.message
+    : isPayloadTooLarge
+      ? 'Request payload is too large.'
+      : isMalformedJson
+        ? 'Malformed JSON payload.'
+        : 'Unexpected server error';
 
-  console.error(`[Error] ${statusCode} - ${message}`, error instanceof Error ? error.stack : error);
+  console.error(
+    `[Error] ${statusCode} - ${internalMessage}`,
+    error instanceof Error ? error.stack : error,
+  );
 
   const body: Record<string, unknown> = {
     status: statusCode,
@@ -32,8 +52,27 @@ const errorHandler: ErrorRequestHandler = (error: unknown, _request, response, n
 export function createApp() {
   const app = express();
 
-  app.use(express.json());
-  app.use(express.urlencoded({ extended: true }));
+  const storeRawBody = (request: Request, _response: unknown, buffer: Buffer) => {
+    if (buffer.length > 0) {
+      (request as Request & { rawBody?: string }).rawBody = buffer.toString('utf8');
+    }
+  };
+
+  app.disable('x-powered-by');
+  app.use(applySecurityHeaders);
+  app.use(
+    express.json({
+      limit: '100kb',
+      verify: storeRawBody,
+    }),
+  );
+  app.use(
+    express.urlencoded({
+      extended: true,
+      limit: '20kb',
+      verify: storeRawBody,
+    }),
+  );
 
   app.use(healthRouter);
   app.use(briefingRouter);

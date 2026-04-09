@@ -65,6 +65,8 @@ SUPABASE_KEY=
 CLAUDE_API_KEY=
 RESEND_API_KEY=
 RESEND_FROM=
+RESEND_WEBHOOK_SECRET=
+BRIEFING_ADMIN_TOKEN=
 PORT=3000
 ```
 
@@ -123,6 +125,7 @@ SUPABASE_BRIEFING_RUNS_TABLE=briefing_runs
 
 `POST /webhook/resend`
 - Accepts inbound reply payloads from Resend.
+- Requires a valid Resend webhook signature (`svix-id`, `svix-timestamp`, `svix-signature`).
 - Direct commands handled immediately: `CALL`, `REF`, `DONE`, `1`, `2`, `3`.
 - Free-form replies fall back to Claude for classification before logging.
 
@@ -135,8 +138,21 @@ The cron job runs every day at `7:45 AM` Central Time (`America/Chicago`).
 1. `npm run build`
 2. Start the app with `npm run dev`
 3. Visit `http://localhost:3000/health`
-4. Trigger a briefing with `http://localhost:3000/test-briefing?advisorId=YOUR_ADVISOR_ID`
+4. Trigger a briefing with:
+
+```bash
+curl -H "Authorization: Bearer $BRIEFING_ADMIN_TOKEN" \
+  "http://localhost:3000/test-briefing?advisorId=YOUR_ADVISOR_ID"
+```
+
 5. Point your Resend webhook to `POST /webhook/resend`
+
+## Security Notes
+
+- `/test-briefing` is protected by `BRIEFING_ADMIN_TOKEN`.
+- `/webhook/resend` rejects unsigned requests unless `RESEND_WEBHOOK_SECRET` is configured.
+- Request bodies are size-limited and responses are served with secure default headers.
+- The repository includes Dependabot and a GitHub Actions workflow to run dependency audits and builds on every push and pull request.
 
 ## Railway Deployment
 

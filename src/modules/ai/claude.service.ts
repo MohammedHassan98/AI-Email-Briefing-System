@@ -16,6 +16,19 @@ import {
 } from '../../shared/utils/coercion';
 import { extractJsonArray, extractJsonObject } from '../../shared/utils/json';
 
+const MAX_STUDENT_NAME_LENGTH = 120;
+const MAX_RISK_LEVEL_LENGTH = 24;
+const MAX_SUMMARY_LENGTH = 600;
+const MAX_ACTION_LENGTH = 240;
+const MAX_REPLY_NOTE_LENGTH = 280;
+const MAX_RISK_REASON_LENGTH = 500;
+const MAX_LAST_ACTIVITY_LENGTH = 100;
+const MAX_STUDENT_NOTES_LENGTH = 1_500;
+
+function truncate(value: string, maxLength: number): string {
+  return value.length <= maxLength ? value : value.slice(0, maxLength);
+}
+
 function extractTextContent(content: ContentBlock[]): string {
   return content
     .filter(
@@ -28,6 +41,18 @@ function extractTextContent(content: ContentBlock[]): string {
 }
 
 function buildBriefingPrompt(students: Student[]): string {
+  const promptStudents = students.map((student) => ({
+    id: student.id,
+    firstName: truncate(student.firstName, MAX_STUDENT_NAME_LENGTH / 2),
+    lastName: truncate(student.lastName, MAX_STUDENT_NAME_LENGTH / 2),
+    riskLevel: truncate(student.riskLevel, MAX_RISK_LEVEL_LENGTH),
+    riskReason: student.riskReason ? truncate(student.riskReason, MAX_RISK_REASON_LENGTH) : null,
+    lastActivityAt: student.lastActivityAt
+      ? truncate(student.lastActivityAt, MAX_LAST_ACTIVITY_LENGTH)
+      : null,
+    notes: student.notes ? truncate(student.notes, MAX_STUDENT_NOTES_LENGTH) : null,
+  }));
+
   return [
     'You are creating advisor-ready daily briefings for at-risk students.',
     'Return raw JSON only.',
@@ -36,7 +61,7 @@ function buildBriefingPrompt(students: Student[]): string {
     'Each summary should be 1-2 sentences, concrete, and suitable for email.',
     'Each recommendedAction should be a short, direct next step for the advisor.',
     'Students:',
-    JSON.stringify(students, null, 2),
+    JSON.stringify(promptStudents, null, 2),
   ].join('\n');
 }
 
@@ -59,10 +84,16 @@ function toBriefing(value: unknown): Briefing {
 
   return {
     id: toNumberValue(value.id),
-    studentName: toStringValue(value.studentName ?? value.student_name),
-    riskLevel: toStringValue(value.riskLevel ?? value.risk_level),
-    summary: toStringValue(value.summary),
-    recommendedAction: toStringValue(value.recommendedAction ?? value.recommended_action),
+    studentName: truncate(
+      toStringValue(value.studentName ?? value.student_name),
+      MAX_STUDENT_NAME_LENGTH,
+    ),
+    riskLevel: truncate(toStringValue(value.riskLevel ?? value.risk_level), MAX_RISK_LEVEL_LENGTH),
+    summary: truncate(toStringValue(value.summary), MAX_SUMMARY_LENGTH),
+    recommendedAction: truncate(
+      toStringValue(value.recommendedAction ?? value.recommended_action),
+      MAX_ACTION_LENGTH,
+    ),
   };
 }
 
@@ -83,7 +114,7 @@ function toInterpretedReply(value: unknown): InterpretedReply {
       value.studentId === null || value.studentId === undefined
         ? undefined
         : toNumberValue(value.studentId),
-    note: toOptionalTrimmedString(value.note),
+    note: truncate(toOptionalTrimmedString(value.note) ?? '', MAX_REPLY_NOTE_LENGTH) || undefined,
   };
 }
 

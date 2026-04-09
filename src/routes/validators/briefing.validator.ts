@@ -25,8 +25,8 @@ export const validateTestBriefingRequest: RequestHandler<
 
   const parsedAdvisorId = Number(advisorId);
 
-  if (Number.isNaN(parsedAdvisorId)) {
-    next(new HttpError(400, 'advisorId must be a valid number.'));
+  if (!Number.isInteger(parsedAdvisorId) || parsedAdvisorId <= 0) {
+    next(new HttpError(400, 'advisorId must be a positive whole number.'));
     return;
   }
 

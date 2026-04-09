@@ -8,7 +8,8 @@
     "build": "tsc",
     "dev": "nodemon --watch src --ext ts --exec ts-node src/index.ts",
     "start": "node dist/index.js",
-    "test": "npm run build"
+    "test": "npm run build",
+    "security:audit": "npm audit --omit=dev"
   },
   "keywords": [],
   "author": "MohammedHassan98 <mohammedhassanedofficial@gmail.com>",
