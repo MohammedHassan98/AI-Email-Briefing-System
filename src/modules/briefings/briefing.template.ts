@@ -1,5 +1,21 @@
+import { env } from '../../config/env';
 import type { Briefing } from '../../shared/types/domain';
 import { escapeHtml } from '../../shared/utils/html';
+
+function buildMailto(command: string, studentId: number): string {
+  const subject = encodeURIComponent(`Re: Student Briefing for Student ${studentId}`);
+  const body = encodeURIComponent(`${command} ${studentId}`);
+  return `mailto:${env.resendFrom}?subject=${subject}&body=${body}`;
+}
+
+function renderActionButton(label: string, command: string, studentId: number, color: string): string {
+  const mailto = buildMailto(command, studentId);
+  return `
+    <a href="${mailto}" style="display:inline-block;padding:8px 16px;background:${color};color:#ffffff;text-decoration:none;border-radius:8px;font-size:13px;font-weight:600;margin-right:8px;margin-bottom:8px;">
+      ${escapeHtml(label)}
+    </a>
+  `;
+}
 
 function renderBriefingCard(briefing: Briefing): string {
   return `
@@ -11,9 +27,15 @@ function renderBriefingCard(briefing: Briefing): string {
       <p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#334155;">
         ${escapeHtml(briefing.summary)}
       </p>
-      <p style="margin:0;font-size:14px;line-height:1.6;color:#0f172a;">
+      <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#0f172a;">
         <strong>Recommended next step:</strong> ${escapeHtml(briefing.recommendedAction)}
       </p>
+      <div style="margin-top:16px;border-top:1px solid #f1f5f9;padding-top:16px;">
+        ${renderActionButton('Full Case', '1', briefing.id, '#0f172a')}
+        ${renderActionButton('Log Call', 'CALL', briefing.id, '#2563eb')}
+        ${renderActionButton('Referral', 'REF', briefing.id, '#7c3aed')}
+        ${renderActionButton('Resolved', 'DONE', briefing.id, '#10b981')}
+      </div>
     </section>
   `;
 }
@@ -37,7 +59,7 @@ export function renderBriefingTemplate(briefings: Briefing[]): string {
             </p>
             <h1 style="margin:0 0 12px;font-size:30px;color:#0f172a;">At-risk student summary</h1>
             <p style="margin:0;font-size:16px;line-height:1.6;color:#475569;">
-              Review the students below and reply with quick commands like CALL, REF, DONE, 1, 2, or 3.
+              Review the students below and use the <strong>Quick Action</strong> buttons to log your progress instantly.
             </p>
           </header>
           ${cards}
