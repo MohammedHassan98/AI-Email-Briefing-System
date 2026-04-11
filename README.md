@@ -58,6 +58,16 @@ graph TD
 
 ---
 
+## 📧 Universal Email Compatibility
+
+The system is architected to be fully agnostic of the advisor's email provider. Whether using **Gmail, Outlook, Apple Mail, or Yahoo**, the interaction loop remains seamless:
+
+- **Intelligent Thread Stripping**: Custom regex patterns isolate the advisor's actual reply from noisy email signatures and quoted headers.
+- **NLP Resilience**: AI-driven interpretation ensures that commands are recognized even if the email client adds non-standard formatting or characters.
+- **Transactional Reliability**: Leveraging Resend's global infrastructure for high deliverability and secure inbound webhook processing across all major ESPs.
+
+---
+
 ## 🛠️ Tech Stack
 
 - **Runtime**: Node.js (v20+)
@@ -96,4 +106,4 @@ This project is **not open source**. All rights are reserved by the author. Lice
 ---
 
 ### Developed with precision by [Mohammed Hassan](mailto:mohammedhassanedofficial@gmail.com)
-Check more of my work on [LinkedIn](https://www.linkedin.com/in/mohammed-hassan-98/) or my [Portfolio](https://mohammedhassan98.me).
+Check more of my work on [LinkedIn](https://www.linkedin.com/in/mohammedhassanhashem/) or my [Portfolio](https://github.com/MohammedHassan98).
