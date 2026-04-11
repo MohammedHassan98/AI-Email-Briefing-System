@@ -2,15 +2,33 @@
 	"info": {
 		"_postman_id": "b714c572-c7e5-4e9e-a76f-c50ad8c3738a",
 		"name": "AI Email Briefing System",
-		"description": "Collection for testing the AI Email Briefing System endpoints.",
+		"description": "Premium API Collection for testing the AI Email Briefing System. Includes automated tests and security validation headers.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"item": [
 		{
-			"name": "General",
+			"name": "General Status",
 			"item": [
 				{
 					"name": "Health Check",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Service is healthy\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"ok\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
 					"request": {
 						"method": "GET",
 						"header": [],
@@ -23,7 +41,7 @@
 								"health"
 							]
 						},
-						"description": "Check the health and availability of the service."
+						"description": "Check the health and availability of the system. Verifies database connectivity and service readiness."
 					},
 					"response": []
 				}
@@ -33,7 +51,25 @@
 			"name": "Briefing Workflow",
 			"item": [
 				{
-					"name": "Trigger Test Briefing",
+					"name": "Trigger Manual Briefing",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Briefing run initiated\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.eql(\"success\");",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
 					"request": {
 						"auth": {
 							"type": "bearer",
@@ -59,21 +95,53 @@
 								{
 									"key": "advisorId",
 									"value": "1",
-									"description": "Optional advisor ID to target a specific advisor. Omit to run for all active advisors."
+									"description": "Specific advisor ID to target. If omitted, the system processes all active advisors."
 								}
 							]
 						},
-						"description": "Manually trigger the briefing workflow for testing. Requires a valid admin token."
+						"description": "Manually initiates a briefing run. This simulates the scheduled cron job and sends emails to the specified advisor(s). Requires Bearer Token authorization."
 					},
 					"response": []
 				}
 			]
 		},
 		{
-			"name": "Webhooks",
+			"name": "Webhooks & Automation",
 			"item": [
 				{
-					"name": "Resend Inbound Webhook",
+					"name": "Simulate Advisor Email Reply (Resend)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// TIP: In development environments, set 'x-skip-verify' to 'true' in headers ",
+									"// to bypass HMAC signature validation.",
+									"",
+									"if (pm.collectionVariables.get(\"skipWebhookVerify\") === \"true\") {",
+									"    pm.request.headers.add({key: 'x-skip-verify', value: 'true'});",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Command processed successfully\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.status).to.be.oneOf([\"processed\", \"processed_with_fallback\"]);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
 					"request": {
 						"method": "POST",
 						"header": [
@@ -95,7 +163,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"type\": \"email.received\",\n    \"created_at\": \"2026-04-09T21:32:05Z\",\n    \"data\": {\n        \"from\": \"sarah.mitchell@university.edu\",\n        \"to\": [\"briefings@yourdomain.com\"],\n        \"subject\": \"Re: Daily Briefing - Alex Johnson\",\n        \"text\": \"DONE\",\n        \"html\": \"<p>DONE</p>\"\n    }\n}",
+							"raw": "{\n    \"type\": \"email.received\",\n    \"created_at\": \"{{$isoTimestamp}}\",\n    \"data\": {\n        \"from\": \"advisor@university.edu\",\n        \"to\": [\"briefings@resend.dev\"],\n        \"subject\": \"Regarding Student: Alex Miller\",\n        \"text\": \"DONE 123\",\n        \"html\": \"<p>DONE 123</p>\"\n    }\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -112,31 +180,11 @@
 								"resend"
 							]
 						},
-						"description": "Simulate an inbound email webhook from Resend. Note: This requires a valid Svix signature matched with your RESEND_WEBHOOK_SECRET."
+						"description": "Simulates an inbound email reply from an advisor. The system extracts the command (e.g., DONE, CALL) and the Student ID to update the database state. Enables 'x-skip-verify' for easier local testing."
 					},
 					"response": []
 				}
 			]
-		}
-	],
-	"event": [
-		{
-			"listen": "prerequest",
-			"script": {
-				"type": "text/javascript",
-				"exec": [
-					""
-				]
-			}
-		},
-		{
-			"listen": "test",
-			"script": {
-				"type": "text/javascript",
-				"exec": [
-					""
-				]
-			}
 		}
 	],
 	"variable": [
@@ -147,7 +195,12 @@
 		},
 		{
 			"key": "briefingAdminToken",
-			"value": "your_test_token_here",
+			"value": "DEV_ADMIN_TOKEN_123",
+			"type": "string"
+		},
+		{
+			"key": "skipWebhookVerify",
+			"value": "true",
 			"type": "string"
 		},
 		{
