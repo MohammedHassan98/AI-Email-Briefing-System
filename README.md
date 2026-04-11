@@ -1,180 +1,163 @@
-# AI Email Briefing System
+# 🤖 AI Email Briefing System
 
-TypeScript + Express service that pulls at-risk student records from Supabase, asks Claude to draft advisor-ready briefings, sends them with Resend, and handles simple reply commands from advisor emails.
+[![License: ISC](https://img.shields.io/badge/License-ISC-blue.svg)](https://opensource.org/licenses/ISC)
+[![Node.js Version](https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen.svg)](https://nodejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue.svg)](https://www.typescriptlang.org/)
 
-## Setup
+An intelligent automation service that empowers academic advisors by providing daily AI-generated briefings on at-risk students. The system analyzes student performance, drafts personalized advisor-ready briefings, and handles interactive email replies.
 
-1. Install dependencies:
+---
 
+## 🌟 Key Features
+
+-   **🔍 Intelligent Insights**: Uses Claude (Anthropic) or OpenRouter (GPT/Llama/etc.) to analyze student risk factors.
+-   **📧 Automated Briefings**: Sends summarized, actionable emails to advisors via **Resend**.
+-   **🕒 Smart Scheduling**: Configurable daily cron jobs (default: 7:45 AM CT).
+-   **⚡ Interactive Webhooks**: Handles email replies (e.g., "CALL", "DONE") to update student records via inbound webhooks.
+-   **💾 Supabase Integration**: Robust data management for students, advisors, and briefing history.
+-   **🏗️ Production Ready**: Comprehensive logging, secure middleware, and Railway-ready deployment.
+
+---
+
+## 🏗️ Architecture
+
+```mermaid
+graph TD
+    subgraph "External Sources"
+        DB[(Supabase DB)]
+    end
+
+    subgraph "AI Email Briefing Core"
+        Cron[Cron Job / Manual Trigger] --> Sync[Record Fetcher]
+        Sync --> AI[AI Analysis Module]
+        AI --> Mail[Email Composer]
+    end
+
+    subgraph "AI Providers"
+        AI_Ant[Anthropic Claude]
+        AI_OR[OpenRouter]
+    end
+
+    subgraph "Delivery & Interaction"
+        Resend[Resend API]
+        Advisor[Academic Advisor]
+        Web[Webhook Handler]
+    end
+
+    Sync -- Fetch Students --> DB
+    AI -- Classify Risk --> AI_Ant
+    AI -- Classify Risk --> AI_OR
+    Mail -- Send Briefing --> Resend
+    Resend -- Inbound Email --> Advisor
+    Advisor -- Reply Command --> Web
+    Web -- Update Status --> DB
+```
+
+---
+
+## 🛠️ Tech Stack
+
+-   **Backend**: [Node.js](https://nodejs.org/) + [Express](https://expressjs.com/)
+-   **Language**: [TypeScript](https://www.typescriptlang.org/)
+-   **Database**: [Supabase](https://supabase.com/) (PostgreSQL)
+-   **AI Providers**: [Anthropic](https://www.anthropic.com/) & [OpenRouter](https://openrouter.ai/)
+-   **Email Service**: [Resend](https://resend.com/)
+-   **Infrastructure**: [Railway](https://railway.app/)
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+-   Node.js >= 20.x
+-   A Supabase project
+-   API keys for Resend and an AI provider (Anthropic or OpenRouter)
+
+### Installation
+
+1.  **Clone the repository**:
+    ```bash
+    git clone https://github.com/your-username/ai-email-briefing-system.git
+    cd ai-email-briefing-system
+    ```
+
+2.  **Install dependencies**:
+    ```bash
+    npm install
+    ```
+
+3.  **Configure Environment**:
+    ```bash
+    cp .env.example .env
+    ```
+    Open `.env` and fill in your credentials.
+
+4.  **Launch Development Server**:
+    ```bash
+    npm run dev
+    ```
+
+---
+
+## ⚙️ Configuration
+
+| Variable | Description | Default |
+| :--- | :--- | :--- |
+| `SUPABASE_URL` | Your Supabase project URL | (Required) |
+| `SUPABASE_KEY` | Supabase Service Role Key | (Required) |
+| `AI_PROVIDER` | `anthropic` or `openrouter` | `anthropic` |
+| `RESEND_API_KEY` | Resend API Key for sending emails | (Required) |
+| `RESEND_FROM` | Verified sender email address | (Required) |
+| `BRIEFING_ADMIN_TOKEN` | Bearer token for protected endpoints | (Required) |
+| `LOG_LEVEL` | Logging verbosity (`debug`, `info`, `warn`, `error`) | `info` |
+
+> [!TIP]
+> Use `AI_PROVIDER=openrouter` to test with various models (e.g., GPT-4o, Llama 3) without needing multiple direct subscriptions.
+
+---
+
+## 📊 Database Schema
+
+The system expects the following tables in your Supabase instance:
+
+-   **`students`**: Core records including `risk_level`, `risk_reason`, and `advisor_id`.
+-   **`advisors`**: Name, email, and active status.
+-   **`advisor_actions`**: Logs interaction history (calls made, follow-ups completed).
+-   **`briefing_runs`**: Records each briefing execution for auditing.
+
+---
+
+## 🔌 API Endpoints
+
+| Method | Endpoint | Description | Auth Required |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/health` | Service health status | No |
+| `GET` | `/test-briefing` | Manually trigger briefings | Yes (Admin Token) |
+| `POST` | `/webhook/resend` | Inbound email handler | Yes (HMAC Signature) |
+
+### Triggering a Test Briefing
 ```bash
-npm install
+curl -H "Authorization: Bearer YOUR_TOKEN" \
+     "http://localhost:3000/test-briefing?advisorId=123"
 ```
 
-2. Copy the environment template and fill in your real values:
+---
 
-```bash
-cp .env.example .env
-```
+## 🚢 Deployment (Railway)
 
-3. Run the app locally:
+1.  Connect your GitHub repository to [Railway](https://railway.app/).
+2.  Add environment variables from your `.env` to the Railway Dashboard.
+3.  The system will automatically use the following commands:
+    -   **Build**: `npm run build`
+    -   **Start**: `npm run start`
 
-```bash
-npm run dev
-```
+---
 
-4. Build for production:
+## 📄 License
 
-```bash
-npm run build
-```
+This project is licensed under the [ISC License](LICENSE).
 
-## Project Structure
+---
 
-```text
-src/
-├─ app.ts
-├─ index.ts
-├─ config/
-├─ lib/clients/
-├─ modules/
-│  ├─ advisors/
-│  ├─ ai/
-│  ├─ briefings/
-│  ├─ health/
-│  ├─ notifications/
-│  ├─ students/
-│  └─ webhooks/
-└─ shared/
-   ├─ errors/
-   ├─ types/
-   └─ utils/
-```
-
-- `config/` holds environment-driven settings and defaults.
-- `lib/clients/` owns SDK client creation for external services.
-- `modules/` keeps feature logic grouped by behavior instead of by file type.
-- `shared/` contains small reusable primitives used across features.
-
-## Environment Variables
-
-Required:
-
-```env
-SUPABASE_URL=
-SUPABASE_KEY=
-CLAUDE_API_KEY=
-RESEND_API_KEY=
-RESEND_FROM=
-RESEND_WEBHOOK_SECRET=
-BRIEFING_ADMIN_TOKEN=
-PORT=3000
-```
-
-Optional:
-
-```env
-CLAUDE_MODEL=claude-opus-4-6
-SUPABASE_STUDENTS_TABLE=students
-SUPABASE_ADVISORS_TABLE=advisors
-SUPABASE_ADVISOR_ACTIONS_TABLE=advisor_actions
-SUPABASE_BRIEFING_RUNS_TABLE=briefing_runs
-```
-
-## Expected Supabase Tables
-
-`students`
-- `id`
-- `advisor_id`
-- `first_name`
-- `last_name`
-- `email`
-- `risk_level`
-- `risk_reason`
-- `last_activity_at`
-- `notes`
-- `is_at_risk`
-
-`advisors`
-- `id`
-- `name`
-- `email`
-- `is_active`
-- `timezone`
-
-`advisor_actions`
-- `advisor_id`
-- `action`
-- `student_id`
-- `created_at`
-
-`briefing_runs`
-- `advisor_id`
-- `status`
-- `details`
-- `created_at`
-
-## Endpoints
-
-`GET /health`
-- Returns `{ "status": "ok" }`.
-
-`GET /test-briefing`
-- Manually runs the briefing workflow.
-- Optional query: `advisorId=123` to target a single advisor.
-- Without `advisorId`, the endpoint runs the workflow for all active advisors.
-
-`POST /webhook/resend`
-- Accepts inbound reply payloads from Resend.
-- Requires a valid Resend webhook signature (`svix-id`, `svix-timestamp`, `svix-signature`).
-- Direct commands handled immediately: `CALL`, `REF`, `DONE`, `1`, `2`, `3`.
-- Free-form replies fall back to Claude for classification before logging.
-
-## Daily Schedule
-
-The cron job runs every day at `7:45 AM` Central Time (`America/Chicago`).
-
-## Local Verification
-
-1. `npm run build`
-2. Start the app with `npm run dev`
-3. Visit `http://localhost:3000/health`
-4. Trigger a briefing with:
-
-```bash
-curl -H "Authorization: Bearer $BRIEFING_ADMIN_TOKEN" \
-  "http://localhost:3000/test-briefing?advisorId=YOUR_ADVISOR_ID"
-```
-
-5. Point your Resend webhook to `POST /webhook/resend`
-
-## Security Notes
-
-- `/test-briefing` is protected by `BRIEFING_ADMIN_TOKEN`.
-- `/webhook/resend` rejects unsigned requests unless `RESEND_WEBHOOK_SECRET` is configured.
-- Request bodies are size-limited and responses are served with secure default headers.
-- The repository includes Dependabot and a GitHub Actions workflow to run dependency audits and builds on every push and pull request.
-
-## Railway Deployment
-
-1. Push this repository to GitHub.
-2. Create a new Railway project from the repository.
-3. Add all environment variables from `.env.example` in Railway.
-4. Set the build command to:
-
-```bash
-npm run build
-```
-
-5. Set the start command to:
-
-```bash
-npm run start
-```
-
-6. After deployment, configure your Resend inbound webhook to:
-
-```text
-https://YOUR-RAILWAY-DOMAIN/webhook/resend
-```
-
-7. Confirm `PORT` is available in Railway and leave the default `3000` only for local development.
+Developed with ❤️ by [MohammedHassan98](mailto:mohammedhassanedofficial@gmail.com)
