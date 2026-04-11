@@ -35,20 +35,40 @@ function getFirstNonEmptyString(source: JsonRecord, keys: string[]): string | un
   return undefined;
 }
 
-function extractStudentId(...sources: string[]): number | undefined {
-  for (const source of sources) {
-    const match = source.match(/\b(\d{1,10})\b/);
+function stripQuotes(text: string): string {
+  const lines = text.split(/\r?\n/);
+  const cleanLines: string[] = [];
 
-    if (match) {
-      return Number(match[1]);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (
+      trimmed.startsWith('>') ||
+      /^(On\s.*wrote:)$/i.test(trimmed) ||
+      /^---+\s*Original Message\s*---+$/i.test(trimmed) ||
+      /^From:/i.test(trimmed)
+    ) {
+      break;
     }
+    cleanLines.push(line);
   }
 
-  return undefined;
+  return cleanLines.join('\n').trim();
+}
+
+function extractStudentId(text: string): number | undefined {
+  const commandIdMatch = text.match(/^\s*[A-Z0-9]+\s+(\d{1,10})\b/i);
+  if (commandIdMatch) {
+    return Number(commandIdMatch[1]);
+  }
+
+  const matches = text.match(/\b(\d{1,10})\b/);
+
+  return matches ? Number(matches[1]) : undefined;
 }
 
 function parseDirectReplyCommand(text: string, subject: string): InterpretedReply | null {
-  const token = text.trim().split(/\s+/)[0]?.toUpperCase();
+  const cleanText = stripQuotes(text);
+  const token = cleanText.split(/\s+/)[0]?.toUpperCase();
 
   if (!token || !isDirectAdvisorCommand(token)) {
     return null;
@@ -56,7 +76,7 @@ function parseDirectReplyCommand(text: string, subject: string): InterpretedRepl
 
   return {
     command: token,
-    studentId: extractStudentId(text, subject),
+    studentId: extractStudentId(cleanText) ?? extractStudentId(subject),
     note: 'Parsed directly from advisor reply.',
   };
 }

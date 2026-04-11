@@ -46,3 +46,32 @@ export async function getAtRiskStudentsByAdvisorId(advisorId: number): Promise<S
 
   return (data ?? []).map((row) => mapStudent(row as JsonRecord));
 }
+
+export async function getStudentById(id: number): Promise<Student | null> {
+  logger.debug(`Fetching student ${id}`);
+
+  const { data, error } = await getSupabaseClient()
+    .from(env.tables.students)
+    .select(STUDENT_SELECT)
+    .eq('id', id)
+    .maybeSingle();
+
+  if (data) {
+    logger.debug(`Student found: ${data.first_name} ${data.last_name} (ID: ${data.id})`);
+  }
+
+  throwIfError(error, `Failed to fetch student ${id}`);
+
+  return data ? mapStudent(data as JsonRecord) : null;
+}
+
+export async function updateStudentRiskStatus(id: number, isAtRisk: boolean): Promise<void> {
+  logger.info(`Updating student ${id} risk status to: ${isAtRisk}`);
+
+  const { error } = await getSupabaseClient()
+    .from(env.tables.students)
+    .update({ is_at_risk: isAtRisk })
+    .eq('id', id);
+
+  throwIfError(error, `Failed to update risk status for student ${id}`);
+}

@@ -37,4 +37,5 @@ export const env = {
     advisorActions: process.env.SUPABASE_ADVISOR_ACTIONS_TABLE ?? 'advisor_actions',
     briefingRuns: process.env.SUPABASE_BRIEFING_RUNS_TABLE ?? 'briefing_runs',
   },
+  resendFrom: process.env.RESEND_FROM || 'onboarding@resend.dev',
 } as const;
