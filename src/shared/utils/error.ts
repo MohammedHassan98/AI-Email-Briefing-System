@@ -1,4 +1,4 @@
-import { HttpError } from '../errors/http-error';
+import { HttpError } from '../errors/httpError';
 
 export function getErrorMessage(error: unknown, fallback = 'Unknown error'): string {
   return error instanceof Error ? error.message : fallback;

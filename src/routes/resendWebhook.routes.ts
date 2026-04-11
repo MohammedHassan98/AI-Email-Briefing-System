@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-import { handleResendWebhook } from '../controllers/resend-webhook.controller';
+import { handleResendWebhook } from '../controllers/resendWebhook.controller';
 import { createRateLimitMiddleware } from './middleware/security.middleware';
 import { validateResendWebhookRequest } from './validators/resend-webhook.validator';
 

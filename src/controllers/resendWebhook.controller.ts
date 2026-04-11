@@ -5,7 +5,7 @@ import { getAdvisorByEmail, logAdvisorAction } from '../modules/advisors/advisor
 import { generateFullBriefing, interpretAdvisorReply } from '../modules/ai/ai.service';
 import { sendEmail } from '../modules/notifications/email.service';
 import { getStudentById, updateStudentRiskStatus } from '../modules/students/student.repository';
-import { classifyReply } from '../modules/webhooks/reply-classifier.service';
+import { classifyReply } from '../modules/webhooks/replyClassifier.service';
 import {
   WebhookEmailResponse,
   buildAiInterpretationEmail,
@@ -13,8 +13,8 @@ import {
   buildFullBriefingEmail,
   buildReferralList,
   buildResolutionConfirmation,
-} from '../modules/webhooks/webhook-response.service';
-import { HttpError } from '../shared/errors/http-error';
+} from '../modules/webhooks/webhookResponse.service';
+import { HttpError } from '../shared/errors/httpError';
 import type { InterpretedReply } from '../shared/types/domain';
 import type { ResendWebhookRouteLocals } from '../shared/types/http';
 import { asyncHandler } from '../shared/utils/asyncHandler';
@@ -67,7 +67,7 @@ export const handleResendWebhook: HandleResendWebhookHandler =
           break;
 
         case 'CALL':
-          emailResponse = student 
+          emailResponse = student
             ? buildCallConfirmation(student)
             : buildAiInterpretationEmail('Call action logged, but no specific student was identified.');
           break;

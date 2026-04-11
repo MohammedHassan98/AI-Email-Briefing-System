@@ -9,7 +9,7 @@ import {
   buildReplyPrompt,
   toBriefing,
   toInterpretedReply,
-} from './ai-utils';
+} from './aiUtils';
 
 async function createChatCompletion(prompt: string, maxTokens: number) {
   const apiKey = getRequiredEnv('OPENROUTER_API_KEY');

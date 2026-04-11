@@ -3,7 +3,7 @@ import type { ErrorRequestHandler, Request } from 'express';
 
 import { briefingRouter } from './routes/briefing.routes';
 import { healthRouter } from './routes/health.routes';
-import { resendWebhookRouter } from './routes/resend-webhook.routes';
+import { resendWebhookRouter } from './routes/resendWebhook.routes';
 import { applySecurityHeaders } from './routes/middleware/security.middleware';
 import { isHttpError, getErrorMessage } from './shared/utils/error';
 import { logger } from './shared/utils/logger';

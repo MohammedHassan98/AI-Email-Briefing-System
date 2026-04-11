@@ -2,8 +2,8 @@ import { env } from '../../config/env';
 import { getAdvisorById, getAllActiveAdvisors } from '../advisors/advisor.repository';
 import { generateBriefings } from '../ai/ai.service';
 import { getAtRiskStudentsByAdvisorId } from '../students/student.repository';
-import { logBriefingRun } from './briefing-run.repository';
-import { sendBriefingEmail } from './briefing-delivery.service';
+import { logBriefingRun } from './briefingRun.repository';
+import { sendBriefingEmail } from './briefingDelivery.service';
 import { logger } from '../../shared/utils/logger';
 import type { BriefingRunResult } from './briefing.types';
 
@@ -61,7 +61,7 @@ export async function runBriefingForAdvisorId(advisorId: number): Promise<Briefi
 
     logger.debug(`Generating briefings for ${students.length} students via Claude`);
     const briefings = await generateBriefings(students);
-    
+
     logger.debug(`Sending briefing email to ${advisor.email}`);
     const messageId = await sendBriefingEmail(advisor.email, briefings, buildBriefingSubject());
 

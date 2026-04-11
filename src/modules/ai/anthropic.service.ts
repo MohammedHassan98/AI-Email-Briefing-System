@@ -11,7 +11,7 @@ import {
   buildReplyPrompt,
   toBriefing,
   toInterpretedReply,
-} from './ai-utils';
+} from './aiUtils';
 
 function extractTextContent(content: ContentBlock[]): string {
   return content

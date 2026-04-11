@@ -1,9 +1,9 @@
 import type { Request, RequestHandler } from 'express';
 import type qs from 'qs';
 
-import { normalizeInboundReply } from '../../modules/webhooks/reply-classifier.service';
+import { normalizeInboundReply } from '../../modules/webhooks/replyClassifier.service';
 import { getResendClient } from '../../lib/clients/resend.client';
-import { HttpError } from '../../shared/errors/http-error';
+import { HttpError } from '../../shared/errors/httpError';
 import type { ResendWebhookRouteLocals } from '../../shared/types/http';
 import { isJsonRecord } from '../../shared/utils/coercion';
 import { getSingleHeaderValue, logSecurityEvent } from '../../shared/utils/security';

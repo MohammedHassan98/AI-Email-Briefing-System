@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express';
 
-import { HttpError } from '../../shared/errors/http-error';
+import { HttpError } from '../../shared/errors/httpError';
 import type { TestBriefingRouteLocals } from '../../shared/types/http';
 
 export const validateTestBriefingRequest: RequestHandler<
