@@ -13,7 +13,7 @@
   },
   "keywords": [],
   "author": "MohammedHassan98 <mohammedhassanedofficial@gmail.com>",
-  "license": "ISC",
+  "license": "UNLICENSED",
   "type": "commonjs",
   "devDependencies": {
     "@types/express": "^5.0.6",
