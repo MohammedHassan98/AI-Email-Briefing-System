@@ -25,6 +25,8 @@ export function buildBriefingPrompt(students: Student[]): string {
   return [
     'You are creating advisor-ready daily briefings for at-risk students.',
     'Return raw JSON only.',
+    'DO NOT include any conversational filler, greetings, introductory text, or concluding remarks.',
+    'The response must start with [ and end with ] and contain nothing else.',
     'Return an array of objects with this exact shape:',
     '[{"id":123,"studentName":"Jane Doe","riskLevel":"high","summary":"...","recommendedAction":"..."}]',
     'Each summary should be 1-2 sentences, concrete, and suitable for email.',
@@ -36,8 +38,10 @@ export function buildBriefingPrompt(students: Student[]): string {
 
 export function buildReplyPrompt(text: string, subject: string): string {
   return [
-    'You classify short advisor email replies.',
+    'You classify short advisor email replies into commands.',
     'Return raw JSON only.',
+    'DO NOT include any conversational filler, greetings, introductory text, or concluding remarks.',
+    'The response must start with { and end with } and contain nothing else.',
     'Use this exact shape:',
     '{"command":"CALL|REF|DONE|1|2|3|OTHER","studentId":123,"note":"short explanation"}',
     'If no student ID is present, use null for studentId.',
