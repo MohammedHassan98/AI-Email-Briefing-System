@@ -34,3 +34,17 @@ export async function interpretAdvisorReply(
       return anthropicService.interpretAdvisorReply(text, subject);
   }
 }
+
+export async function generateFullBriefing(student: Student): Promise<string> {
+  const provider = env.aiProvider;
+
+  logger.debug(`Routing generateFullBriefing to AI provider: ${provider}`);
+
+  switch (provider) {
+    case 'openrouter':
+      return openrouterService.generateFullBriefing(student);
+    case 'anthropic':
+    default:
+      return anthropicService.generateFullBriefing(student);
+  }
+}

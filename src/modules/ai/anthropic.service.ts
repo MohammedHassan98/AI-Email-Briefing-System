@@ -7,6 +7,7 @@ import { extractJsonArray, extractJsonObject } from '../../shared/utils/json';
 import { logger } from '../../shared/utils/logger';
 import {
   buildBriefingPrompt,
+  buildFullBriefingPrompt,
   buildReplyPrompt,
   toBriefing,
   toInterpretedReply,
@@ -76,4 +77,9 @@ export async function interpretAdvisorReply(
   logger.debug(`Classified reply as: ${result.command}${result.studentId ? ` (Student: ${result.studentId})` : ''}`);
 
   return result;
+}
+
+export async function generateFullBriefing(student: Student): Promise<string> {
+  const response = await createMessage(buildFullBriefingPrompt(student), 1500);
+  return extractTextContent(response.content);
 }

@@ -5,6 +5,7 @@ import { extractJsonArray, extractJsonObject } from '../../shared/utils/json';
 import { logger } from '../../shared/utils/logger';
 import {
   buildBriefingPrompt,
+  buildFullBriefingPrompt,
   buildReplyPrompt,
   toBriefing,
   toInterpretedReply,
@@ -18,24 +19,26 @@ async function createChatCompletion(prompt: string, maxTokens: number) {
     promptSummary: prompt,
   });
 
+  const body: any = {
+    model: model,
+    messages: [
+      {
+        role: 'user',
+        content: prompt,
+      },
+    ],
+    max_tokens: maxTokens,
+  };
+
   const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${apiKey}`,
-      'HTTP-Referer': 'https://github.com/MohammedHassan98/ai-email-briefing-system', // Optional, for OpenRouter rankings
+      'HTTP-Referer': 'https://github.com/MohammedHassan98/ai-email-briefing-system',
       'X-Title': 'AI Email Briefing System',
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      model: model,
-      messages: [
-        {
-          role: 'user',
-          content: prompt,
-        },
-      ],
-      max_tokens: maxTokens,
-    }),
+    body: JSON.stringify(body),
   });
 
   if (!response.ok) {
@@ -47,8 +50,15 @@ async function createChatCompletion(prompt: string, maxTokens: number) {
 }
 
 function extractTextFromCompletion(completion: any): string {
+  if (completion.error) {
+    const errorDetails = JSON.stringify(completion.error, null, 2);
+    logger.error('OpenRouter returned an error in the response body', { error: errorDetails });
+    throw new Error(`OpenRouter API error in body: ${errorDetails}`);
+  }
+
   const content = completion.choices?.[0]?.message?.content;
   if (typeof content !== 'string') {
+    logger.error('OpenRouter response missing content', { completion: JSON.stringify(completion, null, 2) });
     throw new Error('OpenRouter response did not contain expected text content.');
   }
   return content.trim();
@@ -90,4 +100,9 @@ export async function interpretAdvisorReply(
   logger.debug(`Classified reply as: ${result.command}${result.studentId ? ` (Student: ${result.studentId})` : ''}`);
 
   return result;
+}
+
+export async function generateFullBriefing(student: Student): Promise<string> {
+  const completion = await createChatCompletion(buildFullBriefingPrompt(student), 1500);
+  return extractTextFromCompletion(completion);
 }

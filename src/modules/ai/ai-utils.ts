@@ -39,14 +39,27 @@ export function buildBriefingPrompt(students: Student[]): string {
 export function buildReplyPrompt(text: string, subject: string): string {
   return [
     'You classify short advisor email replies into commands.',
-    'Return raw JSON only.',
+    'STRICT RULE: Return raw JSON only. NO Monologue. NO Reasoning. NO Explanations.',
     'DO NOT include any conversational filler, greetings, introductory text, or concluding remarks.',
     'The response must start with { and end with } and contain nothing else.',
+    'Your response must be a single line of valid JSON.',
     'Use this exact shape:',
     '{"command":"CALL|REF|DONE|1|2|3|OTHER","studentId":123,"note":"short explanation"}',
     'If no student ID is present, use null for studentId.',
     `Subject: ${subject}`,
     `Reply text: ${text}`,
+  ].join('\n');
+}
+
+export function buildFullBriefingPrompt(student: Student): string {
+  return [
+    `You are providing a comprehensive, deep-dive briefing on a specific student: ${student.firstName} ${student.lastName}.`,
+    'Analyze their risk level, risk reasons, and advisor notes to provide a detailed assessment.',
+    'Include observations about their activity and suggested academic interventions.',
+    'Keep the tone professional and helpful for an advisor.',
+    'Return plain text with multiple paragraphs.',
+    'Student Details:',
+    JSON.stringify(student, null, 2),
   ].join('\n');
 }
 
