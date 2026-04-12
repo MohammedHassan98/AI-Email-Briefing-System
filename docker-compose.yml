@@ -1,0 +1,36 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai-email-briefing-system
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_KEY=${SUPABASE_KEY}
+      - CLAUDE_API_KEY=${CLAUDE_API_KEY}
+      - RESEND_API_KEY=${RESEND_API_KEY}
+      - RESEND_FROM=${RESEND_FROM}
+      - RESEND_WEBHOOK_SECRET=${RESEND_WEBHOOK_SECRET}
+      - BRIEFING_ADMIN_TOKEN=${BRIEFING_ADMIN_TOKEN}
+      - PORT=3000
+      - CLAUDE_MODEL=${CLAUDE_MODEL:-claude-opus-4-6}
+      - AI_PROVIDER=${AI_PROVIDER:-anthropic}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - OPENROUTER_MODEL=${OPENROUTER_MODEL:-openrouter/free}
+      - SUPABASE_STUDENTS_TABLE=${SUPABASE_STUDENTS_TABLE:-students}
+      - SUPABASE_ADVISORS_TABLE=${SUPABASE_ADVISORS_TABLE:-advisors}
+      - SUPABASE_ADVISOR_ACTIONS_TABLE=${SUPABASE_ADVISOR_ACTIONS_TABLE:-advisor_actions}
+      - SUPABASE_BRIEFING_RUNS_TABLE=${SUPABASE_BRIEFING_RUNS_TABLE:-briefing_runs}
+      - LOG_LEVEL=${LOG_LEVEL:-debug}
+    env_file:
+      - .env
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000', (r) => {if (r.statusCode !== 200) throw new Error(r.statusCode)})"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
